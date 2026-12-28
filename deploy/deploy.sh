@@ -53,10 +53,6 @@ chmod 644 /etc/cron.d/zareen-backup
 
 echo "==> HTTPS"
 if [ ! -f "/etc/letsencrypt/live/$HOST/fullchain.pem" ]; then
-  if ! getent ahostsv4 "$HOST" >/dev/null; then
-    echo "    $HOST ещё не виден в DNS. Добавьте A-запись и запустите деплой снова."
-    exit 1
-  fi
   certbot certonly --webroot -w /var/www/html -d "$HOST" -n --deploy-hook "systemctl reload nginx"
 fi
 if ! cmp -s deploy/nginx.conf "$SITE"; then
@@ -69,5 +65,6 @@ if ! cmp -s deploy/nginx.conf "$SITE"; then
   fi
   systemctl reload nginx
 fi
-curl -fsS --max-time 15 --retry 3 --retry-all-errors -o /dev/null "https://$HOST/api/health"
+# Адрес задан явно: DNS самого сервера может ещё помнить, что домена не было
+curl -fsS --max-time 15 --retry 3 --retry-all-errors --resolve "$HOST:443:127.0.0.1" -o /dev/null "https://$HOST/api/health"
 echo "==> Готово: https://$HOST"
