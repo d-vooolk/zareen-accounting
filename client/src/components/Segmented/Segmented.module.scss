@@ -1,0 +1,54 @@
+.field {
+  min-width: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--silver);
+  }
+}
+
+.track {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--velvet-field);
+
+  label {
+    position: relative;
+    flex: 1;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  span {
+    display: grid;
+    place-items: center;
+    min-height: 38px;
+    padding: 0 8px;
+    border-radius: 4px;
+    color: var(--silver);
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  input:checked + span {
+    background: var(--platinum);
+    color: var(--velvet);
+    font-weight: 600;
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--ice);
+    outline-offset: 2px;
+  }
+}

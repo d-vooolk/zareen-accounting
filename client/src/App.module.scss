@@ -1,0 +1,95 @@
+.page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 40px 80px;
+
+  @media (max-width: 760px) {
+    // Снизу место под закреплённую кнопку «Добавить заказ»
+    padding: 14px 16px calc(100px + env(safe-area-inset-bottom));
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+
+  @media (max-width: 760px) {
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 500 36px/1 var(--serif);
+
+  @media (max-width: 760px) {
+    gap: 10px;
+    font-size: 30px;
+  }
+}
+
+.emblem {
+  height: 42px;
+  color: var(--silver);
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+
+  select {
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--velvet-raised);
+  }
+
+  @media (max-width: 760px) {
+    gap: 8px;
+    min-width: 0;
+
+    select {
+      flex: 0 1 150px;
+      font-size: 16px;
+    }
+
+    > button {
+      padding: 0 12px;
+    }
+  }
+}
+
+// На телефоне главное действие всегда под большим пальцем
+.controls .add {
+  @media (max-width: 760px) {
+    position: fixed;
+    z-index: 1;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 16px;
+    min-height: 52px;
+    box-shadow: 0 0 0 16px var(--velvet), 0 60px 0 16px var(--velvet);
+  }
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px 20px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+}

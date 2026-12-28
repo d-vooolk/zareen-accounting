@@ -1,0 +1,57 @@
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+  background: radial-gradient(80% 60% at 60% 0%, #2b3942 0%, var(--velvet) 100%);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 100%);
+
+  h1 {
+    margin: 16px 0 28px;
+    font: 500 46px/1 var(--serif);
+    text-align: center;
+  }
+
+  label {
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--silver);
+  }
+
+  input {
+    height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--velvet-field);
+    font-size: 22px;
+    letter-spacing: 0.3em;
+    text-align: center;
+
+    &[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+  }
+
+  button {
+    min-height: 52px;
+  }
+}
+
+.stone {
+  align-self: center;
+  height: 110px;
+  color: var(--silver);
+}
+
+.error {
+  min-height: 34px;
+  padding: 5px 0;
+  font-size: 14px;
+  color: var(--danger);
+}

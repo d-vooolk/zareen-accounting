@@ -1,0 +1,16 @@
+.text {
+  color: var(--silver);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin-top: 12px;
+  color: var(--danger);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+}

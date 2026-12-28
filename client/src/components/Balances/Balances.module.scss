@@ -1,0 +1,50 @@
+.balances {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 36px 0 44px;
+
+  > div {
+    padding: 0 40px;
+  }
+
+  > div + div {
+    border-left: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--silver);
+  }
+
+  dd {
+    font: 500 38px/1.2 var(--serif);
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+  }
+
+  .note {
+    margin-top: 4px;
+    font: 400 13px/1.45 var(--sans);
+    color: var(--muted);
+    white-space: normal;
+  }
+
+  @media (max-width: 760px) {
+    margin: 28px 0 36px;
+
+    > div {
+      padding: 0 0 0 20px;
+    }
+
+    dd {
+      font-size: 27px;
+    }
+  }
+}
+
+.cash dd:first-of-type {
+  color: var(--warm);
+}
+
+.cashless dd:first-of-type {
+  color: var(--ice);
+}

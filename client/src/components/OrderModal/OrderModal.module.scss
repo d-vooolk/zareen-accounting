@@ -1,0 +1,105 @@
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+
+  > div {
+    min-width: 0;
+  }
+
+  label[for] {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--silver);
+  }
+
+  input:not([type='radio']) {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--velvet-field);
+    // 16px: iOS не приближает страницу при вводе
+    font-size: 16px;
+
+    &::placeholder {
+      color: var(--muted);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+  }
+
+  @media (max-width: 480px) {
+    gap: 14px 12px;
+
+    // Переключатели — на всю ширину, короткие поля — парами
+    > fieldset {
+      grid-column: 1 / -1;
+    }
+
+    input[type='date'] {
+      padding: 0 8px;
+    }
+  }
+}
+
+.form .wide,
+.preview,
+.footer {
+  grid-column: 1 / -1;
+}
+
+.hint,
+.error {
+  display: block;
+  font-size: 13px;
+
+  &:not(:empty) {
+    margin-top: 5px;
+  }
+}
+
+.hint {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+
+  dt {
+    font-size: 14px;
+    color: var(--silver);
+  }
+
+  dd {
+    font: 500 25px/1.3 var(--serif);
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+  }
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+
+  @media (max-width: 480px) {
+    > button {
+      flex: 1 1 auto;
+      padding: 0 12px;
+    }
+  }
+}
