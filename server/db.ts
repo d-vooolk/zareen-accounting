@@ -23,9 +23,12 @@ export function openOrders(path: string) {
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT    PRIMARY KEY,
       expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS devices (
+      token_hash TEXT    PRIMARY KEY,
+      expires_at INTEGER NOT NULL
     )
   `);
-  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
 
   const listStmt = db.prepare(`SELECT ${COLUMNS} FROM orders ORDER BY date DESC, id DESC`);
   const insertStmt = db.prepare(`
@@ -41,16 +44,22 @@ export function openOrders(path: string) {
   `);
   const deleteStmt = db.prepare('DELETE FROM orders WHERE id = ?');
 
-  const addSession = db.prepare('INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)');
-  const findSession = db.prepare('SELECT 1 FROM sessions WHERE token_hash = ? AND expires_at > ?');
-  const deleteSession = db.prepare('DELETE FROM sessions WHERE token_hash = ?');
+  /** Хеши токенов со сроком действия; просроченные убираются при запуске */
+  const tokens = (table: 'sessions' | 'devices') => {
+    db.prepare(`DELETE FROM ${table} WHERE expires_at <= ?`).run(Date.now());
+    const add = db.prepare(`INSERT INTO ${table} (token_hash, expires_at) VALUES (?, ?)`);
+    const find = db.prepare(`SELECT 1 FROM ${table} WHERE token_hash = ? AND expires_at > ?`);
+    const remove = db.prepare(`DELETE FROM ${table} WHERE token_hash = ?`);
+    return {
+      add: (hash: string, expiresAt: number) => { add.run(hash, expiresAt); },
+      isValid: (hash: string) => find.get(hash, Date.now()) !== undefined,
+      remove: (hash: string) => { remove.run(hash); },
+    };
+  };
 
   return {
-    sessions: {
-      add: (hash: string, expiresAt: number) => { addSession.run(hash, expiresAt); },
-      isValid: (hash: string) => findSession.get(hash, Date.now()) !== undefined,
-      remove: (hash: string) => { deleteSession.run(hash); },
-    },
+    sessions: tokens('sessions'),
+    devices: tokens('devices'),
     list: () => listStmt.all() as unknown as Order[],
     create: (input: OrderInput) => insertStmt.get({ ...input }) as unknown as Order,
     update: (id: number, input: OrderInput) => updateStmt.get({ ...input, id }) as unknown as Order | undefined,

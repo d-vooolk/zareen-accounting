@@ -1,0 +1,23 @@
+services:
+  zareen:
+    build: .
+    container_name: zareen
+    restart: unless-stopped
+    # Пароль — в .env рядом с этим файлом, не в git
+    environment:
+      PASSWORD: ${PASSWORD:?задайте PASSWORD в .env}
+      PORT: 4100
+      DB_PATH: /app/data/zareen.db
+      TZ: Europe/Minsk
+    # Наружу смотрит только nginx
+    ports:
+      - "127.0.0.1:3015:4100"
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4100/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

@@ -1,11 +1,19 @@
 .page {
   max-width: 1320px;
   margin: 0 auto;
+  // Только прозрачность: transform сдвинул бы закреплённую кнопку на телефоне
+  animation: appear 0.6s ease-out;
   padding: 28px 40px 80px;
 
   @media (max-width: 760px) {
     // Снизу место под закреплённую кнопку «Добавить заказ»
     padding: 14px 16px calc(100px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
 

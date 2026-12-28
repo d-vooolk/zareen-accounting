@@ -23,11 +23,12 @@ const idSchema = z.coerce.number().int().positive();
 export function createApp(store: OrdersStore, password: string, staticDir?: string) {
   const app = express();
   app.disable('x-powered-by');
-  // HTTPS-прокси на этом же сервере: нужно, чтобы cookie получила флаг Secure
-  app.set('trust proxy', 'loopback');
+  // nginx на этом же сервере (через сеть Docker): нужно, чтобы cookie получила флаг Secure
+  app.set('trust proxy', 'loopback, uniquelocal');
   app.use(express.json({ limit: '50kb' }));
 
-  const auth = createAuth(password, store.sessions);
+  const auth = createAuth(password, store);
+  app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
   app.post('/api/login', auth.login);
   app.post('/api/logout', auth.logout);
   app.use('/api', auth.requireAuth);

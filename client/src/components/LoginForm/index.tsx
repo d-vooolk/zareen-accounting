@@ -1,52 +1,100 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import { authApi } from '../../api/auth.api';
-import { Emblem } from '../Emblem';
 import styles from './LoginForm.module.scss';
 
 interface Props {
   onLogin: () => Promise<void>;
 }
 
-export const LoginForm = ({ onLogin }: Props) => {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+const LENGTH = 4;
+/** Длительность раскрытия камня, та же в LoginForm.module.scss */
+const OPEN_MS = 1100;
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
+/** Камень «маркиз» по частям: каждая цифра прорисовывает следующую */
+const FACETS = [
+  'M60 4C96 44 114 78 114 110s-18 66-54 106C24 176 6 142 6 110S24 44 60 4Z',
+  'M60 58 84 84v52l-24 26-24-26V84ZM6 110l30-26M6 110l30 26M114 110 84 84M114 110l-30 26',
+  'M60 4v54M60 4 36 84M60 4l24 80M24 54l12 30M96 54 84 84M60 58 36 136M60 58l24 78',
+  'M60 216v-54M60 216l-24-80M60 216l24-80M24 166l12-30M96 166l-12-30M60 162 36 84M60 162l24-78',
+];
+
+type Phase = 'input' | 'checking' | 'error' | 'open';
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+export const LoginForm = ({ onLogin }: Props) => {
+  const input = useRef<HTMLInputElement>(null);
+  const [pin, setPin] = useState('');
+  const [phase, setPhase] = useState<Phase>('input');
+  const [error, setError] = useState('');
+  const busy = phase === 'checking' || phase === 'open';
+
+  const check = async (password: string) => {
+    setPhase('checking');
     try {
-      await authApi.login(password);
-      await onLogin();
-    } catch (err) {
-      setError((err as Error).message);
-      setPassword('');
-    } finally {
-      setBusy(false);
+      // Пауза, чтобы последняя цифра и грань успели появиться
+      await Promise.all([authApi.login(password), wait(350)]);
+    } catch (e) {
+      setError((e as Error).message);
+      setPin('');
+      setPhase('error');
+      input.current?.focus();
+      return;
     }
+    input.current?.blur();
+    setPhase('open');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await wait(OPEN_MS);
+    await onLogin();
+  };
+
+  const change = (text: string) => {
+    if (busy) return;
+    const next = text.replace(/\D/g, '').slice(0, LENGTH);
+    setPin(next);
+    setError('');
+    setPhase('input');
+    if (next.length === LENGTH) check(next);
   };
 
   return (
-    <main className={styles.screen}>
-      <form className={styles.form} onSubmit={submit}>
-        <Emblem className={styles.stone} />
+    <main className={`${styles.screen} ${styles[phase]}`}>
+      <div className={styles.glow} aria-hidden="true" />
+      <form className={styles.form} onSubmit={e => e.preventDefault()}>
+        <svg className={styles.stone} viewBox="0 0 120 220" aria-hidden="true">
+          {FACETS.map(d => <path key={d} d={d} className={styles.ghost} />)}
+          {FACETS.map((d, i) => (
+            <path key={d} d={d} pathLength={1} className={`${styles.facet} ${i < pin.length ? styles.lit : ''}`} />
+          ))}
+        </svg>
         <h1>Zareen</h1>
-        <label htmlFor="password">Пароль</label>
-        <input
-          id="password"
-          type="password"
-          inputMode="numeric"
-          autoComplete="current-password"
-          autoFocus
-          required
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          aria-invalid={!!error}
-          aria-describedby="password-error"
-        />
-        <p id="password-error" className={styles.error} role="alert">{error}</p>
-        <button type="submit" className="button buttonPrimary" disabled={busy}>Войти</button>
+        <label htmlFor="password">Введите пароль</label>
+        <div className={styles.cells}>
+          {Array.from({ length: LENGTH }, (_, i) => (
+            <span
+              key={i}
+              className={`${styles.cell} ${i < pin.length ? styles.filled : ''} ${i === pin.length ? styles.current : ''}`}
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 12 22"><path d="M6 0c4 5 6 8 6 11s-2 6-6 11C2 17 0 14 0 11S2 5 6 0Z" /></svg>
+            </span>
+          ))}
+          {/* Одно настоящее поле поверх ячеек: работают клавиатура телефона, вставка и автозаполнение */}
+          <input
+            ref={input}
+            id="password"
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="current-password"
+            autoFocus
+            readOnly={busy}
+            value={pin}
+            onChange={e => change(e.target.value)}
+            aria-invalid={phase === 'error'}
+            aria-describedby="password-error"
+          />
+        </div>
+        <p id="password-error" className={styles.message} role="alert">{error}</p>
       </form>
     </main>
   );

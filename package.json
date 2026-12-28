@@ -9,6 +9,7 @@
     "dev": "concurrently -k -n api,web \"node --env-file=.env --watch server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "node --env-file=.env server/index.ts",
+    "deploy": "node scripts/deploy.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test"
   },

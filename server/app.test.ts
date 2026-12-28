@@ -23,9 +23,9 @@ before(async () => {
 });
 after(() => { server.close(); store.close(); });
 
-const login = (password: unknown) =>
+const login = (password: unknown, cookie = '') =>
   fetch(`${base}/login`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
+    method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ password }),
   });
 
 const list = async () => (await fetch(url, { headers: { cookie } })).json();
@@ -76,8 +76,16 @@ test('выход завершает сессию на сервере', async () 
   assert.equal((await fetch(url, { headers: { cookie: own } })).status, 401);
 });
 
-test('после пяти ошибок вход блокируется даже с верным паролем', async () => {
+test('перебор закрывает вход новым устройствам, но не знакомому', async () => {
+  const device = (await login('secret')).headers.getSetCookie().find(c => c.startsWith('zareen_device='))!.split(';')[0];
   for (const bad of ['1', '', null, 1234, 'Secret']) assert.equal((await login(bad)).status, 401);
   assert.equal((await login('secret')).status, 429);
+  assert.equal((await login('secret', 'zareen_device=fake')).status, 429);
+  assert.equal((await login('secret', device)).status, 204);
   assert.equal((await fetch(url, { headers: { cookie } })).status, 200);
+});
+
+test('за HTTPS-прокси cookie получает флаг Secure', async () => {
+  const res = await fetch(`${base}/logout`, { method: 'POST', headers: { 'X-Forwarded-Proto': 'https' } });
+  assert.match(res.headers.get('set-cookie')!, /Secure/);
 });

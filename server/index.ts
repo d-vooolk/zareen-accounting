@@ -7,7 +7,8 @@ const port = Number(process.env.PORT ?? 4100);
 // Доступно и с телефона в той же сети: данные закрыты паролем
 const host = process.env.HOST ?? '0.0.0.0';
 const password = process.env.PASSWORD;
-if (!password) throw new Error('Задайте PASSWORD в файле .env');
+// На экране входа ровно четыре ячейки
+if (!password || !/^\d{4}$/.test(password)) throw new Error('Задайте PASSWORD из четырёх цифр в файле .env');
 const dbPath = process.env.DB_PATH ?? join(root, 'data', 'zareen.db');
 
 createApp(openOrders(dbPath), password, join(root, 'dist')).listen(port, host, error => {
