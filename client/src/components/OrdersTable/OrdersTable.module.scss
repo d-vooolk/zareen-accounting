@@ -7,7 +7,7 @@
 }
 
 .cash {
-  --accent: var(--rose);
+  --accent: var(--warm);
 }
 
 .cashless {
@@ -183,6 +183,7 @@
     &::before {
       content: attr(data-label);
       display: block;
+      white-space: nowrap;
       font-size: 13px;
       font-weight: 400;
       color: var(--muted);

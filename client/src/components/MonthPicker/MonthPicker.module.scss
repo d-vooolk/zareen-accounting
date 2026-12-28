@@ -33,11 +33,11 @@
 
   svg {
     flex-shrink: 0;
-    color: var(--rose);
+    color: var(--silver);
   }
 
   &[aria-expanded='true'] {
-    border-color: var(--rose);
+    border-color: var(--silver);
   }
 
   @media (max-width: 760px) {
@@ -55,7 +55,7 @@
   padding: 14px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: radial-gradient(120% 90% at 80% 0%, #3a2e38 0%, var(--velvet-raised) 70%);
+  background: radial-gradient(120% 90% at 80% 0%, #2b3942 0%, var(--velvet-raised) 70%);
   box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
   animation: drop 0.18s ease-out;
 
@@ -71,11 +71,11 @@
     transition: background-color 0.15s, color 0.15s;
 
     &:hover {
-      background: rgb(240 200 214 / 12%);
+      background: rgb(233 237 239 / 10%);
     }
 
     &[aria-pressed='true'] {
-      background: var(--rose);
+      background: var(--platinum);
       color: var(--velvet);
       font-weight: 600;
     }
@@ -126,7 +126,7 @@
       height: 4px;
       margin-left: -2px;
       border-radius: 50%;
-      background: var(--rose);
+      background: var(--warm);
     }
 
     &[aria-pressed='true']::after {

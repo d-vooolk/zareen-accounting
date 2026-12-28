@@ -1,47 +1,41 @@
-const DURATION = 1500;
-const COLORS = ['#e7b1c0', '#f3d0da', '#ffffff', '#e9edef', '#a9c8ea'];
+const DURATION = 1300;
+const COLORS = ['#ffffff', '#ffffff', '#e9edef', '#c9dcea', '#a9c8ea', '#e6c9a4'];
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 
-interface Shard {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  angle: number;
-  spin: number;
-  flip: number;
-  flipSpeed: number;
-  points: [number, number][];
+interface Splinter {
+  /** Направление полёта, оно же направление острия */
+  cos: number;
+  sin: number;
+  /** Откуда вылетает и сколько пролетит, от центра камня */
+  from: number;
+  distance: number;
+  length: number;
+  width: number;
   color: string;
   life: number;
 }
 
-/** Осколок вылетает из точки внутри камня по направлению от его центра */
-function createShard(cx: number, cy: number, w: number, h: number, power: number): Shard {
+/** Острый осколок: чем дальше летит, тем он длиннее и тоньше */
+function createSplinter(reach: number): Splinter {
   const angle = random(0, Math.PI * 2);
-  const r = Math.sqrt(Math.random()) * 0.45;
-  const speed = power * random(0.25, 1) ** 1.4;
-  const size = random(4, 20);
+  const far = Math.random() ** 1.6;
   return {
-    x: cx + Math.cos(angle) * r * w,
-    y: cy + Math.sin(angle) * r * h,
-    vx: Math.cos(angle) * speed,
-    vy: Math.sin(angle) * speed,
-    angle: random(0, Math.PI * 2),
-    spin: random(-9, 9),
-    flip: random(0, Math.PI * 2),
-    flipSpeed: random(4, 14),
-    points: [0, 1, 2].map(i => {
-      const a = (i / 3) * Math.PI * 2 + random(-0.5, 0.5);
-      return [Math.cos(a) * size * random(0.5, 1), Math.sin(a) * size];
-    }),
+    cos: Math.cos(angle),
+    sin: Math.sin(angle),
+    from: random(4, 30),
+    distance: reach * (0.12 + far * 0.75),
+    length: random(14, 40) + far * 90,
+    width: random(1.2, 4.2) * (1 - far * 0.4),
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
-    life: random(0.6, 1),
+    life: random(0.45, 1),
   };
 }
 
-/** Взрыв камня: вспышка, ударная волна и осколки. Холст лежит поверх страницы и убирает себя сам */
+/** Резкий вылет и долгое торможение */
+const easeOut = (p: number) => 1 - (1 - p) ** 4;
+
+/** Взрыв камня: вспышка, ударная волна, острые осколки и пыль. Холст лежит поверх страницы и убирает себя сам */
 export function burst({ left, top, width, height }: DOMRect) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -58,21 +52,19 @@ export function burst({ left, top, width, height }: DOMRect) {
   const cx = left + width / 2;
   const cy = top + height / 2;
   const reach = Math.max(w, h);
-  const shards = Array.from({ length: 110 }, () => createShard(cx, cy, width, height, reach * 1.7));
-  const sparks = Array.from({ length: 60 }, () => ({
+  const splinters = Array.from({ length: 190 }, () => createSplinter(reach));
+  const dust = Array.from({ length: 140 }, () => ({
     angle: random(0, Math.PI * 2),
-    distance: reach * random(0.25, 0.8),
-    length: random(12, 60),
-    life: random(0.35, 0.7),
+    distance: reach * random(0.05, 0.6),
+    size: random(0.5, 1.5),
+    life: random(0.5, 1),
+    blink: random(20, 50),
   }));
 
   const start = performance.now();
-  let last = start;
 
   const frame = (now: number) => {
     const t = Math.max(0, now - start) / DURATION;
-    const dt = Math.min(now - last, 40) / 1000;
-    last = now;
     if (t >= 1) return canvas.remove();
 
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -84,9 +76,9 @@ export function burst({ left, top, width, height }: DOMRect) {
     if (flash > 0) {
       const radius = reach * (0.35 + t * 2);
       const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-      light.addColorStop(0, `rgba(255, 246, 249, ${flash})`);
-      light.addColorStop(0.25, `rgba(243, 208, 218, ${flash * 0.6})`);
-      light.addColorStop(1, 'rgba(231, 177, 192, 0)');
+      light.addColorStop(0, `rgba(250, 253, 255, ${flash})`);
+      light.addColorStop(0.25, `rgba(201, 220, 234, ${flash * 0.6})`);
+      light.addColorStop(1, 'rgba(169, 200, 234, 0)');
       ctx.fillStyle = light;
       ctx.fillRect(0, 0, w, h);
     }
@@ -98,51 +90,41 @@ export function burst({ left, top, width, height }: DOMRect) {
       const eased = 1 - (1 - p) ** 3;
       ctx.beginPath();
       ctx.arc(cx, cy, eased * reach * 0.75, 0, Math.PI * 2);
-      ctx.lineWidth = (1 - p) * 14 * power + 0.5;
-      ctx.strokeStyle = `rgba(243, 208, 218, ${(1 - p) * 0.7 * power})`;
+      ctx.lineWidth = (1 - p) * 5 * power + 0.4;
+      ctx.strokeStyle = `rgba(201, 220, 234, ${(1 - p) * 0.7 * power})`;
       ctx.stroke();
     }
 
-    // Искры
-    ctx.lineWidth = 1.4;
-    for (const s of sparks) {
+    // Острые осколки: вытянутый ромб, самый широкий ближе к переднему острию
+    for (const s of splinters) {
       const p = t / s.life;
       if (p >= 1) continue;
-      const head = (1 - (1 - p) ** 3) * s.distance;
-      const tail = Math.max(0, head - s.length * (1 - p));
-      ctx.strokeStyle = `rgba(255, 240, 244, ${1 - p})`;
+      const head = s.from + easeOut(p) * s.distance;
+      // На скорости осколок вытянут, к концу полёта сжимается в искру
+      const length = Math.min(head, s.length * (0.25 + 0.75 * (1 - p) ** 2));
+      const half = (s.width * (1 - p * 0.6)) / 2;
+      const belly = head - length * 0.3;
+      const tail = head - length;
+      ctx.globalAlpha = Math.min(1, (1 - p) * 1.8);
+      ctx.fillStyle = s.color;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(s.angle) * tail, cy + Math.sin(s.angle) * tail);
-      ctx.lineTo(cx + Math.cos(s.angle) * head, cy + Math.sin(s.angle) * head);
-      ctx.stroke();
+      ctx.moveTo(cx + s.cos * head, cy + s.sin * head);
+      ctx.lineTo(cx + s.cos * belly - s.sin * half, cy + s.sin * belly + s.cos * half);
+      ctx.lineTo(cx + s.cos * tail, cy + s.sin * tail);
+      ctx.lineTo(cx + s.cos * belly + s.sin * half, cy + s.sin * belly - s.cos * half);
+      ctx.fill();
     }
 
-    // Осколки: тормозят, вращаются и слегка падают
-    ctx.globalCompositeOperation = 'source-over';
-    const drag = Math.exp(-2.6 * dt);
-    for (const s of shards) {
-      s.vx *= drag;
-      s.vy = s.vy * drag + 420 * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.angle += s.spin * dt;
-      s.flip += s.flipSpeed * dt;
-      const alpha = Math.min(1, (1 - t / s.life) * 2);
-      if (alpha <= 0) continue;
-      const turn = Math.cos(s.flip);
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.angle);
-      ctx.scale(turn, 1);
-      ctx.beginPath();
-      for (const [x, y] of s.points) ctx.lineTo(x, y);
-      ctx.closePath();
-      // Грань вспыхивает, когда поворачивается к свету
-      ctx.globalAlpha = alpha * (0.25 + 0.65 * Math.abs(turn));
-      ctx.fillStyle = s.color;
-      ctx.fill();
-      ctx.restore();
+    // Алмазная пыль мерцает на месте взрыва
+    ctx.fillStyle = '#ffffff';
+    for (const d of dust) {
+      const p = t / d.life;
+      if (p >= 1) continue;
+      const r = easeOut(p) * d.distance;
+      ctx.globalAlpha = (1 - p) * (0.55 + 0.45 * Math.sin(t * d.blink));
+      ctx.fillRect(cx + Math.cos(d.angle) * r, cy + Math.sin(d.angle) * r, d.size, d.size);
     }
+    ctx.globalAlpha = 1;
 
     requestAnimationFrame(frame);
   };

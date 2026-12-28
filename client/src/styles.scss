@@ -13,11 +13,10 @@
   --silver: #a9b6bd;
   --muted: #8796a0;
 
-  // Отсветы камня: холодный — безнал, розовый сапфир — наличные и главное действие
+  // Отсветы камня: холодный — безнал, тёплый — наличные
   --ice: #a9c8ea;
-  --rose: #e7b1c0;
-  --rose-light: #f3d0da;
-  --danger: #ff9478;
+  --warm: #e6c9a4;
+  --danger: #f0a0a0;
 
   --serif: 'Cormorant Variable', Georgia, serif;
   --sans: 'Manrope Variable', system-ui, sans-serif;
@@ -87,14 +86,14 @@ button {
 }
 
 .buttonPrimary {
-  border-color: var(--rose);
-  background: var(--rose);
+  border-color: var(--platinum);
+  background: var(--platinum);
   color: var(--velvet);
   font-weight: 600;
 
   &:hover:not(:disabled) {
-    border-color: var(--rose-light);
-    background: var(--rose-light);
+    border-color: #fff;
+    background: #fff;
   }
 }
 
@@ -104,7 +103,7 @@ button {
 
   &:hover:not(:disabled) {
     border-color: var(--danger);
-    background: rgb(255 148 120 / 12%);
+    background: rgb(240 160 160 / 12%);
   }
 }
 
