@@ -10,7 +10,7 @@ import { Emblem } from './components/Emblem';
 import { LoginForm } from './components/LoginForm';
 import { OrderModal } from './components/OrderModal';
 import { OrdersTable } from './components/OrdersTable';
-import { formatMonth } from './utils/format';
+import { formatMonth, today } from './utils/format';
 import styles from './App.module.scss';
 
 const ALL = 'all';
@@ -19,7 +19,7 @@ export const App = () => {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [locked, setLocked] = useState(false);
   const [loadError, setLoadError] = useState('');
-  const [month, setMonth] = useState(ALL);
+  const [month, setMonth] = useState(() => today().slice(0, 7));
   /** 'new' — добавление, заказ — правка */
   const [editing, setEditing] = useState<Order | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Order | null>(null);
@@ -40,12 +40,14 @@ export const App = () => {
 
   useEffect(() => { load(); }, [load]);
 
+  // Текущий месяц есть в списке всегда, даже пока в нём нет заказов
+  const currentMonth = today().slice(0, 7);
   const months = useMemo(
-    () => [...new Set((orders ?? []).map(o => o.date.slice(0, 7)))].sort().reverse(),
-    [orders],
+    () => [...new Set([currentMonth, ...(orders ?? []).map(o => o.date.slice(0, 7))])].sort().reverse(),
+    [orders, currentMonth],
   );
-  // Последний заказ месяца могли удалить или перенести — тогда показываем всё
-  const period = months.includes(month) ? month : ALL;
+  // Последний заказ месяца могли удалить или перенести — тогда показываем текущий
+  const period = month === ALL || months.includes(month) ? month : currentMonth;
   const visible = useMemo(
     () => (orders ?? []).filter(o => period === ALL || o.date.startsWith(period)),
     [orders, period],
@@ -88,12 +90,10 @@ export const App = () => {
         </h1>
         {orders && (
           <div className={styles.controls}>
-            {months.length > 0 && (
-              <select aria-label="Период" value={period} onChange={e => setMonth(e.target.value)}>
-                <option value={ALL}>Всё время</option>
-                {months.map(m => <option key={m} value={m}>{formatMonth(m)}</option>)}
-              </select>
-            )}
+            <select aria-label="Месяц" value={period} onChange={e => setMonth(e.target.value)}>
+              {months.map(m => <option key={m} value={m}>{formatMonth(m)}</option>)}
+              <option value={ALL}>Всё время</option>
+            </select>
             <button type="button" className={`button buttonPrimary ${styles.add}`} onClick={() => setEditing('new')}>
               Добавить заказ
             </button>
