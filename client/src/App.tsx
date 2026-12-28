@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { summarize, type Order, type OrderInput } from '../../shared/orders.ts';
+import { summarize, type Order, type OrderInput, type PaymentMethod } from '../../shared/orders.ts';
 import { authApi } from './api/auth.api';
 import { ApiError } from './api/http';
 import { ordersApi } from './api/orders.api';
@@ -8,18 +8,21 @@ import { DeleteModal } from './components/DeleteModal';
 import { EarningsCard } from './components/EarningsCard';
 import { Emblem } from './components/Emblem';
 import { LoginForm } from './components/LoginForm';
+import { MonthPicker } from './components/MonthPicker';
 import { OrderModal } from './components/OrderModal';
 import { OrdersTable } from './components/OrdersTable';
-import { formatMonth, today } from './utils/format';
+import { today } from './utils/format';
+import { Segmented } from './components/Segmented';
 import styles from './App.module.scss';
-
-const ALL = 'all';
 
 export const App = () => {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [locked, setLocked] = useState(false);
   const [loadError, setLoadError] = useState('');
-  const [month, setMonth] = useState(() => today().slice(0, 7));
+  /** YYYY-MM; null — всё время */
+  const [month, setMonth] = useState<string | null>(() => today().slice(0, 7));
+  /** Какая таблица открыта на телефоне; на широком экране видны обе */
+  const [tab, setTab] = useState<PaymentMethod>('cash');
   /** 'new' — добавление, заказ — правка */
   const [editing, setEditing] = useState<Order | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Order | null>(null);
@@ -40,17 +43,10 @@ export const App = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  // Текущий месяц есть в списке всегда, даже пока в нём нет заказов
-  const currentMonth = today().slice(0, 7);
-  const months = useMemo(
-    () => [...new Set([currentMonth, ...(orders ?? []).map(o => o.date.slice(0, 7))])].sort().reverse(),
-    [orders, currentMonth],
-  );
-  // Последний заказ месяца могли удалить или перенести — тогда показываем текущий
-  const period = month === ALL || months.includes(month) ? month : currentMonth;
+  const filledMonths = useMemo(() => new Set((orders ?? []).map(o => o.date.slice(0, 7))), [orders]);
   const visible = useMemo(
-    () => (orders ?? []).filter(o => period === ALL || o.date.startsWith(period)),
-    [orders, period],
+    () => (orders ?? []).filter(o => month === null || o.date.startsWith(month)),
+    [orders, month],
   );
   const summary = useMemo(() => summarize(visible), [visible]);
 
@@ -59,7 +55,8 @@ export const App = () => {
     else if (editing) await ordersApi.update(editing.id, input);
     setEditing(null);
     // Чтобы сохранённый заказ не скрылся за фильтром другого месяца
-    if (period !== ALL) setMonth(input.date.slice(0, 7));
+    if (month !== null) setMonth(input.date.slice(0, 7));
+    setTab(input.payment);
     await load();
   };
 
@@ -90,10 +87,7 @@ export const App = () => {
         </h1>
         {orders && (
           <div className={styles.controls}>
-            <select aria-label="Месяц" value={period} onChange={e => setMonth(e.target.value)}>
-              {months.map(m => <option key={m} value={m}>{formatMonth(m)}</option>)}
-              <option value={ALL}>Всё время</option>
-            </select>
+            <MonthPicker value={month} filled={filledMonths} onChange={setMonth} />
             <button type="button" className={`button buttonPrimary ${styles.add}`} onClick={() => setEditing('new')}>
               Добавить заказ
             </button>
@@ -113,15 +107,28 @@ export const App = () => {
         <main>
           <EarningsCard summary={summary} />
           <Balances summary={summary} />
-          {(['cash', 'cashless'] as const).map(payment => (
-            <OrdersTable
-              key={payment}
-              payment={payment}
-              orders={visible.filter(o => o.payment === payment)}
-              onEdit={setEditing}
-              onDelete={setDeleting}
+          <div className={styles.tabs}>
+            <Segmented
+              legend="Таблица"
+              hideLegend
+              name="table"
+              value={tab}
+              onChange={setTab}
+              options={[{ value: 'cash', label: 'Наличные' }, { value: 'cashless', label: 'Безнал' }]}
             />
-          ))}
+          </div>
+          <div className={styles.tables}>
+            {(['cash', 'cashless'] as const).map(payment => (
+              <div key={payment} className={payment === tab ? undefined : styles.otherTab}>
+                <OrdersTable
+                  payment={payment}
+                  orders={visible.filter(o => o.payment === payment)}
+                  onEdit={setEditing}
+                  onDelete={setDeleting}
+                />
+              </div>
+            ))}
+          </div>
         </main>
       )}
 

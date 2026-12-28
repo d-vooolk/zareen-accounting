@@ -2,6 +2,8 @@ import styles from './Segmented.module.scss';
 
 interface Props<T extends string> {
   legend: string;
+  /** Подпись только для программ чтения с экрана */
+  hideLegend?: boolean;
   name: string;
   value: T;
   options: { value: T; label: string }[];
@@ -9,9 +11,9 @@ interface Props<T extends string> {
 }
 
 /** Переключатель из двух и более вариантов */
-export const Segmented = <T extends string>({ legend, name, value, options, onChange }: Props<T>) => (
+export const Segmented = <T extends string>({ legend, hideLegend, name, value, options, onChange }: Props<T>) => (
   <fieldset className={styles.field}>
-    <legend>{legend}</legend>
+    <legend className={hideLegend ? 'srOnly' : undefined}>{legend}</legend>
     <div className={styles.track}>
       {options.map(o => (
         <label key={o.value}>

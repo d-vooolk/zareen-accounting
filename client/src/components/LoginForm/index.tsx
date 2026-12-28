@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { authApi } from '../../api/auth.api';
+import { burst } from '../../utils/burst';
 import styles from './LoginForm.module.scss';
 
 interface Props {
@@ -7,8 +8,10 @@ interface Props {
 }
 
 const LENGTH = 4;
-/** Длительность раскрытия камня, та же в LoginForm.module.scss */
-const OPEN_MS = 1100;
+/** Камень сжимается перед взрывом; та же длительность в LoginForm.module.scss */
+const CHARGE_MS = 550;
+/** Пауза после взрыва: учёт проявляется, пока осколки ещё летят */
+const REVEAL_MS = 260;
 
 /** Камень «маркиз» по частям: каждая цифра прорисовывает следующую */
 const FACETS = [
@@ -24,10 +27,31 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const LoginForm = ({ onLogin }: Props) => {
   const input = useRef<HTMLInputElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const stone = useRef<SVGSVGElement>(null);
   const [pin, setPin] = useState('');
   const [phase, setPhase] = useState<Phase>('input');
   const [error, setError] = useState('');
   const busy = phase === 'checking' || phase === 'open';
+
+  // Клавиатура телефона накрывает страницу, не меняя её размера, — держим форму в видимой части.
+  // При раскрытии камня не двигаем: клавиатура в этот момент уезжает, и он бы прыгнул
+  const opening = phase === 'open';
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || opening) return;
+    const fit = () => {
+      stage.current!.style.top = `${viewport.offsetTop}px`;
+      stage.current!.style.height = `${viewport.height}px`;
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, [opening]);
 
   const check = async (password: string) => {
     setPhase('checking');
@@ -43,7 +67,11 @@ export const LoginForm = ({ onLogin }: Props) => {
     }
     input.current?.blur();
     setPhase('open');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await wait(OPEN_MS);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      await wait(CHARGE_MS);
+      if (stone.current) burst(stone.current.getBoundingClientRect());
+      await wait(REVEAL_MS);
+    }
     await onLogin();
   };
 
@@ -58,44 +86,48 @@ export const LoginForm = ({ onLogin }: Props) => {
 
   return (
     <main className={`${styles.screen} ${styles[phase]}`}>
-      <div className={styles.glow} aria-hidden="true" />
-      <form className={styles.form} onSubmit={e => e.preventDefault()}>
-        <svg className={styles.stone} viewBox="0 0 120 220" aria-hidden="true">
-          {FACETS.map(d => <path key={d} d={d} className={styles.ghost} />)}
-          {FACETS.map((d, i) => (
-            <path key={d} d={d} pathLength={1} className={`${styles.facet} ${i < pin.length ? styles.lit : ''}`} />
-          ))}
-        </svg>
-        <h1>Zareen</h1>
-        <label htmlFor="password">Введите пароль</label>
-        <div className={styles.cells}>
-          {Array.from({ length: LENGTH }, (_, i) => (
-            <span
-              key={i}
-              className={`${styles.cell} ${i < pin.length ? styles.filled : ''} ${i === pin.length ? styles.current : ''}`}
-              aria-hidden="true"
-            >
-              <svg viewBox="0 0 12 22"><path d="M6 0c4 5 6 8 6 11s-2 6-6 11C2 17 0 14 0 11S2 5 6 0Z" /></svg>
-            </span>
-          ))}
-          {/* Одно настоящее поле поверх ячеек: работают клавиатура телефона, вставка и автозаполнение */}
-          <input
-            ref={input}
-            id="password"
-            type="password"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="current-password"
-            autoFocus
-            readOnly={busy}
-            value={pin}
-            onChange={e => change(e.target.value)}
-            aria-invalid={phase === 'error'}
-            aria-describedby="password-error"
-          />
-        </div>
-        <p id="password-error" className={styles.message} role="alert">{error}</p>
-      </form>
+      <div ref={stage} className={styles.stage}>
+        <form className={styles.form} onSubmit={e => e.preventDefault()}>
+          <div className={styles.gem}>
+            <div className={styles.glow} aria-hidden="true" />
+            <svg ref={stone} className={styles.stone} viewBox="0 0 120 220" aria-hidden="true">
+              {FACETS.map(d => <path key={d} d={d} className={styles.ghost} />)}
+              {FACETS.map((d, i) => (
+                <path key={d} d={d} pathLength={1} className={`${styles.facet} ${i < pin.length ? styles.lit : ''}`} />
+              ))}
+            </svg>
+          </div>
+          <h1>Zareen</h1>
+          <label htmlFor="password">Введите пароль</label>
+          <div className={styles.cells}>
+            {Array.from({ length: LENGTH }, (_, i) => (
+              <span
+                key={i}
+                className={`${styles.cell} ${i < pin.length ? styles.filled : ''} ${i === pin.length ? styles.current : ''}`}
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 12 22"><path d="M6 0c4 5 6 8 6 11s-2 6-6 11C2 17 0 14 0 11S2 5 6 0Z" /></svg>
+              </span>
+            ))}
+            {/* Одно настоящее поле поверх ячеек: работают клавиатура телефона, вставка и автозаполнение */}
+            <input
+              ref={input}
+              id="password"
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="current-password"
+              autoFocus
+              readOnly={busy}
+              value={pin}
+              onChange={e => change(e.target.value)}
+              aria-invalid={phase === 'error'}
+              aria-describedby="password-error"
+            />
+          </div>
+          <p id="password-error" className={styles.message} role="alert">{error}</p>
+        </form>
+      </div>
     </main>
   );
 };

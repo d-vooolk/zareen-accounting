@@ -12,7 +12,7 @@ export const EarningsCard = ({ summary }: Props) => (
   <section className={styles.card} aria-labelledby="earnings-title">
     <Emblem className={styles.stone} />
     <div className={styles.main}>
-      <h2 id="earnings-title" className={styles.title}>Заработок с отгрузки</h2>
+      <h2 id="earnings-title" className={styles.title}>Заработок</h2>
       <p className={styles.value}>{formatMoney(summary.fee)}</p>
     </div>
     <dl className={styles.split}>

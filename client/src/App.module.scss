@@ -1,9 +1,9 @@
 .page {
-  max-width: 1320px;
+  max-width: 1680px;
   margin: 0 auto;
   // Только прозрачность: transform сдвинул бы закреплённую кнопку на телефоне
   animation: appear 0.6s ease-out;
-  padding: 28px 40px 80px;
+  padding: 28px 28px 80px;
 
   @media (max-width: 760px) {
     // Снизу место под закреплённую кнопку «Добавить заказ»
@@ -46,30 +46,17 @@
 
 .emblem {
   height: 42px;
-  color: var(--silver);
+  color: var(--rose);
 }
 
 .controls {
+  position: relative;
   display: flex;
   gap: 12px;
-
-  select {
-    min-width: 0;
-    height: 44px;
-    padding: 0 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--velvet-raised);
-  }
 
   @media (max-width: 760px) {
     gap: 8px;
     min-width: 0;
-
-    select {
-      flex: 0 1 150px;
-      font-size: 16px;
-    }
 
     > button {
       padding: 0 12px;
@@ -87,6 +74,33 @@
     left: 16px;
     min-height: 52px;
     box-shadow: 0 0 0 16px var(--velvet), 0 60px 0 16px var(--velvet);
+  }
+}
+
+// Наличные слева, безнал справа
+.tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 40px;
+}
+
+.tabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .tables {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tabs {
+    display: block;
+    margin-bottom: 24px;
+  }
+
+  .otherTab {
+    display: none;
   }
 }
 

@@ -9,7 +9,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   // Свет витрины падает на бархат сверху справа
-  background: radial-gradient(90% 180% at 78% -30%, #34444f 0%, #1f2a31 45%, var(--velvet-raised) 100%);
+  background: radial-gradient(90% 180% at 78% -30%, #5d4350 0%, #2c2a33 45%, var(--velvet-raised) 100%);
 
   @media (max-width: 760px) {
     flex-direction: column;
@@ -23,8 +23,8 @@
   top: 50%;
   left: 52%;
   height: 420px;
-  color: #c9dcea;
-  opacity: 0.16;
+  color: var(--rose-light);
+  opacity: 0.2;
   transform: translate(-50%, -50%) rotate(24deg);
   pointer-events: none;
 
